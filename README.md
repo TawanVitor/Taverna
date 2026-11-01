@@ -3,6 +3,8 @@
 App de gestão de fichas para Call of Cthulhu 7ª edição.  
 Jogadores editam suas fichas em tempo real e o Mestre vê tudo ao vivo.
 
+https://github.com/TawanVitor/Taverna/releases#release-v1.0
+
 ---
 
 ## Pré-requisitos
