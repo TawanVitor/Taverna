@@ -11,7 +11,7 @@ export const CARACTERISTICAS = [
 ]
 
 export const STATUS = [
-  { key: 'pv',    label: 'Pontos de Vida', color: '#c0392b', icon: '❤' },
+  { key: 'pv',    label: 'Vida',           color: '#c0392b', icon: '❤' },
   { key: 'san',   label: 'Sanidade',       color: '#8e44ad', icon: '🧠' },
   { key: 'sorte', label: 'Sorte',          color: '#c9922a', icon: '✦' },
 ]

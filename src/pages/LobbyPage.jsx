@@ -241,7 +241,10 @@ export default function LobbyPage({ onEnterSession }) {
       </nav>
 
       <div className="page">
-        <h2 style={{ marginBottom: '1.25rem' }}>Suas campanhas</h2>
+        <header className="campaigns-header">
+          <img src="/BORDA.png" alt="" className="campaigns-divider" />
+          <h2>Campanhas</h2>
+        </header>
 
         {loading && (
           <div className="spinner">
@@ -307,64 +310,60 @@ export default function LobbyPage({ onEnterSession }) {
           ))}
         </div>
 
-        <div className="divider" style={{ margin: '1.5rem 0' }}>nova campanha</div>
+        <div className="divider new-campaign-divider">nova campanha</div>
 
-        <div className="card">
-          <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start' }}>
-
-            {/* Criar como mestre */}
-            <div style={{ flex: 2 }}>
-              <div className="section-title">Criar como mestre</div>
-              <form onSubmit={createSession} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <input
-                    type="text"
-                    placeholder="Seu nome de mestre..."
-                    value={masterName}
-                    onChange={e => setMasterName(e.target.value)}
-                    style={{ flex: 1 }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Nome da campanha..."
-                    value={newName}
-                    onChange={e => setNewName(e.target.value)}
-                    style={{ flex: 1 }}
-                  />
-                </div>
-                <textarea
-                  placeholder="Descrição (opcional)..."
-                  value={newDescription}
-                  onChange={e => setNewDescription(e.target.value)}
-                  style={{ resize: 'vertical', minHeight: 60 }}
-                />
-                <button type="submit" className="btn btn-primary" disabled={creating}>
-                  {creating ? '...' : '+ Criar'}
-                </button>
-              </form>
-            </div>
-
-            {/* Divisor vertical */}
-            <div style={{ width: '1px', background: 'var(--border)', alignSelf: 'stretch', flexShrink: 0 }} />
-
-            {/* Entrar com código */}
-            <div style={{ flex: 1 }}>
-              <div className="section-title">Entrar com código</div>
-              <form onSubmit={joinSession} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="card lobby-forms">
+          {/* Criar como mestre */}
+          <div className="lobby-form-section lobby-create-form">
+            <div className="section-title">Criar como mestre</div>
+            <form onSubmit={createSession} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="lobby-create-fields" style={{ display: 'flex', gap: 8 }}>
                 <input
                   type="text"
-                  placeholder="Ex: ABC-123"
-                  value={joinCode}
-                  onChange={e => setJoinCode(e.target.value)}
-                  style={{ textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}
-                  maxLength={7}
+                  placeholder="Seu nome de mestre..."
+                  value={masterName}
+                  onChange={e => setMasterName(e.target.value)}
+                  style={{ flex: 1 }}
                 />
-                <button type="submit" className="btn btn-primary" disabled={joining}>
-                  {joining ? '...' : 'Entrar'}
-                </button>
-              </form>
-            </div>
+                <input
+                  type="text"
+                  placeholder="Nome da campanha..."
+                  value={newName}
+                  onChange={e => setNewName(e.target.value)}
+                  style={{ flex: 1 }}
+                />
+              </div>
+              <textarea
+                placeholder="Descrição (opcional)..."
+                value={newDescription}
+                onChange={e => setNewDescription(e.target.value)}
+                style={{ resize: 'vertical', minHeight: 60 }}
+              />
+              <button type="submit" className="btn btn-primary" disabled={creating}>
+                {creating ? '...' : '+ Criar'}
+              </button>
+            </form>
+          </div>
 
+          {/* Divisor vertical */}
+          <div className="lobby-forms-divider" />
+
+          {/* Entrar com código */}
+          <div className="lobby-form-section lobby-join-form">
+            <div className="section-title">Entrar com código</div>
+            <form onSubmit={joinSession} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <input
+                type="text"
+                placeholder="Ex: ABC-123"
+                value={joinCode}
+                onChange={e => setJoinCode(e.target.value)}
+                style={{ textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}
+                maxLength={7}
+              />
+              <button type="submit" className="btn btn-primary" disabled={joining}>
+                {joining ? '...' : 'Entrar'}
+              </button>
+            </form>
           </div>
         </div>
       </div>
