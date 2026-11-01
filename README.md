@@ -100,6 +100,8 @@ O arquivo será gerado em `android/app/build/outputs/apk/release/app-release.apk
 
 O `versionCode` deve ser incrementado em 1 a cada APK distribuído, e o `versionName` deve refletir a versão legível correspondente. O release inicial desta configuração usa `versionCode` 2 e `versionName` 1.0.1. Quem instalou anteriormente um APK de depuração precisa desinstalá-lo uma vez antes de instalar este release, pois a assinatura é diferente; releases futuros com a mesma chave poderão atualizar a instalação.
 
+Consulte [RELEASES.md](./RELEASES.md) para o checklist de publicação e testes no celular.
+
 ### App conectado ao site e publicação de atualizações
 
 O Capacitor abre `https://cosmoscoc.vercel.app` no app. Mudanças web chegam pela publicação na Vercel, sem reinstalar o APK; gere um novo APK quando houver mudanças nativas, como ícone, permissões, plugins ou configuração do Capacitor. `webDir` permanece `dist`, e `public/offline.html` é a página local de erro quando o site não pode ser carregado. A documentação do Capacitor classifica `server.url` como opção para live reload, não para produção; esta configuração a usa intencionalmente para carregar o site publicado.
