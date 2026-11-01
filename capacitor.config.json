@@ -1,5 +1,10 @@
 {
   "appId": "com.cosmos.rpg",
   "appName": "Cosmos",
-  "webDir": "dist"
+  "webDir": "dist",
+  "server": {
+    "url": "https://cosmoscoc.vercel.app",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  }
 }

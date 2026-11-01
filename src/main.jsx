@@ -3,10 +3,13 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import { AuthProvider } from './lib/AuthContext.jsx'
 import { ToastProvider } from './components/Toast.jsx'
+import NativeVersionCheck from './components/NativeVersionNotice.jsx'
+import { Capacitor } from '@capacitor/core'
 import './styles/global.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
+    {Capacitor.isNativePlatform() && <NativeVersionCheck />}
     <AuthProvider>
       <ToastProvider />
       <App />

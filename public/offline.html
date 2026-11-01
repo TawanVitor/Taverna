@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#181301">
+    <title>Sem conexão com o Cosmos</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        background: #181301;
+        color: #e4a32c;
+        font-family: Cinzel, serif;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+      }
+
+      main {
+        padding: 2rem;
+      }
+
+      h1 {
+        font-size: clamp(1.5rem, 6vw, 2.25rem);
+      }
+
+      button {
+        padding: 0.8rem 1.2rem;
+        border: 1px solid #af8434;
+        border-radius: 8px;
+        background: #2a2015;
+        color: #e4a32c;
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Sem conexão com o Cosmos</h1>
+      <p>Verifique sua conexão com a internet e tente novamente.</p>
+      <button type="button" onclick="window.location.href='https://cosmoscoc.vercel.app'">
+        Tentar novamente
+      </button>
+    </main>
+  </body>
+</html>

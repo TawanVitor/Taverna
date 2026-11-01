@@ -86,6 +86,34 @@ npm run android:apk
 
 O APK de depuração será gerado em `android/app/build/outputs/apk/debug/app-debug.apk`. Para abrir o projeto nativo no Android Studio, use `npx cap open android`. Depois de alterar o código web, execute `npm run android:sync` antes de compilar novamente.
 
+### APK de release assinado
+
+A chave de release deve permanecer fora do repositório. Crie-a interativamente com o `keytool` e mantenha uma cópia segura do arquivo `.jks`; nunca versione a chave ou suas senhas. O arquivo local `android/keystore.properties` contém os campos `storeFile`, `storePassword`, `keyAlias` e `keyPassword`. Preencha os dois valores de senha localmente; o arquivo está ignorado pelo Git.
+
+Com as propriedades preenchidas, gere o APK assinado:
+
+```bash
+npm run android:release
+```
+
+O arquivo será gerado em `android/app/build/outputs/apk/release/app-release.apk`. O build de release falha se `keystore.properties` estiver ausente ou se os campos estiverem vazios ou ainda usarem os placeholders.
+
+O `versionCode` deve ser incrementado em 1 a cada APK distribuído, e o `versionName` deve refletir a versão legível correspondente. O release inicial desta configuração usa `versionCode` 2 e `versionName` 1.0.1. Quem instalou anteriormente um APK de depuração precisa desinstalá-lo uma vez antes de instalar este release, pois a assinatura é diferente; releases futuros com a mesma chave poderão atualizar a instalação.
+
+### App conectado ao site e publicação de atualizações
+
+O Capacitor abre `https://cosmoscoc.vercel.app` no app. Mudanças web chegam pela publicação na Vercel, sem reinstalar o APK; gere um novo APK quando houver mudanças nativas, como ícone, permissões, plugins ou configuração do Capacitor. `webDir` permanece `dist`, e `public/offline.html` é a página local de erro quando o site não pode ser carregado. A documentação do Capacitor classifica `server.url` como opção para live reload, não para produção; esta configuração a usa intencionalmente para carregar o site publicado.
+
+O app nativo consulta `public/version.json` ao iniciar. `latest` é o `versionCode` mais recente, `minimo` é o menor `versionCode` permitido, `versionName` é a versão legível e `apkUrl` aponta para o APK. O manifesto atual usa `latest` 2 e `minimo` 2. Para publicar uma atualização:
+
+1. Incremente `versionCode` em `android/app/build.gradle` e atualize `versionName`.
+2. Gere o release com `npm run android:release`.
+3. Crie uma GitHub Release pública e anexe o APK com o nome exato `app-release.apk`.
+4. Atualize `public/version.json`: defina `latest` como o novo `versionCode`, ajuste `minimo` quando for necessário bloquear versões antigas, atualize `versionName` e mantenha `apkUrl` como `https://github.com/TawanVitor/Taverna/releases/latest/download/app-release.apk`.
+5. Faça push dessas mudanças para a branch publicada na Vercel e aguarde o deploy. Publique o APK na GitHub Release antes de publicar o novo manifesto, para que o link de download já esteja disponível quando o aviso aparecer.
+
+Antes de testar o APK, publique na Vercel (`git push`) as mudanças web e o `public/version.json`; o app carrega o site ao vivo, e testar antes do deploy não exercita o código/manifesto atualizados.
+
 ---
 
 ## Estrutura de arquivos
