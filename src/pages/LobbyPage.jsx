@@ -3,6 +3,7 @@ import Marquee from 'react-fast-marquee'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { CHARACTER_DEFAULTS } from '../lib/characterFields'
 
 function CampaignTitle({ name }) {
   const [playing, setPlaying] = useState(false)
@@ -171,6 +172,7 @@ export default function LobbyPage({ onEnterSession }) {
       const { error: insertError } = await supabase
         .from('characters')
         .insert({
+          ...CHARACTER_DEFAULTS,
           session_id: session.id,
           user_id: user.id,
           name: 'Investigador',

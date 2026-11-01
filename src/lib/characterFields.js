@@ -11,9 +11,9 @@ export const CARACTERISTICAS = [
 ]
 
 export const STATUS = [
-  { key: 'pv',    label: 'Vida',           color: '#c0392b', icon: '❤' },
-  { key: 'san',   label: 'Sanidade',       color: '#8e44ad', icon: '🧠' },
-  { key: 'sorte', label: 'Sorte',          color: '#c9922a', icon: '✦' },
+  { key: 'pv',    label: 'Vida',           color: '#c0392b', overflowColor: '#7d251c', icon: '❤' },
+  { key: 'san',   label: 'Sanidade',       color: '#8e44ad', overflowColor: '#5d2d70', icon: '🧠' },
+  { key: 'sorte', label: 'Sorte',          color: '#c9922a', overflowColor: '#805d1a', icon: '✦' },
 ]
 
 export const PERICIAS_GRUPOS = [
@@ -123,11 +123,11 @@ export const CHARACTER_DEFAULTS = {
   pod_poder: 0,
   edu_educacao: 0,
   taxa_mov: 8,
-  pv_atual: 0,
-  pv_max: 0,
-  san_atual: 0,
-  san_max: 0,
-  sorte_atual: 0,
-  sorte_max: 0,
+  pv_atual: 10,
+  pv_max: 10,
+  san_atual: 50,
+  san_max: 50,
+  sorte_atual: 50,
+  sorte_max: 50,
   ...Object.fromEntries(TODAS_PERICIAS.map(p => [p.key, p.base])),
 }

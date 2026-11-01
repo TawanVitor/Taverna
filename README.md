@@ -7,7 +7,7 @@ Jogadores editam suas fichas em tempo real e o Mestre vê tudo ao vivo.
 
 ## Pré-requisitos
 
-- Node.js 18+ instalado
+- Node.js 22+ instalado (requisito do Capacitor 8)
 - Conta gratuita no [Supabase](https://supabase.com)
 - Conta gratuita no [Vercel](https://vercel.com) (para publicar)
 
@@ -70,6 +70,21 @@ No Vercel:
 1. Importe o repositório
 2. Adicione as variáveis de ambiente (as mesmas do `.env`)
 3. Clique em Deploy
+
+---
+
+## 5. Gerar APK Android
+
+O app usa Capacitor para empacotar a versão web. Para compilar, instale o JDK 21 e o Android Studio com o Android SDK Platform 36 e Build-Tools. Configure `JAVA_HOME` e `ANDROID_HOME` para as instalações correspondentes.
+
+Preencha o `.env` com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` antes do build. Essas variáveis são incorporadas ao APK durante a compilação; use somente a chave pública `anon`, nunca a `service_role`.
+
+```bash
+npm install
+npm run android:apk
+```
+
+O APK de depuração será gerado em `android/app/build/outputs/apk/debug/app-debug.apk`. Para abrir o projeto nativo no Android Studio, use `npx cap open android`. Depois de alterar o código web, execute `npm run android:sync` antes de compilar novamente.
 
 ---
 

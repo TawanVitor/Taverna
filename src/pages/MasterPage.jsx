@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import FichaCompleta from '../components/FichaCompleta'
 import { STATUS, PERICIAS_GRUPOS, CARACTERISTICAS, CHARACTER_DEFAULTS } from '../lib/characterFields'
 
 export default function MasterPage({ session, onBack }) {
@@ -15,7 +16,6 @@ export default function MasterPage({ session, onBack }) {
   const [detailView, setDetailView] = useState(false)
 
   const [editingChar, setEditingChar] = useState(null)
-  const [editTab, setEditTab] = useState('status')
   const [editDirty, setEditDirty] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -123,7 +123,6 @@ export default function MasterPage({ session, onBack }) {
 
   function openEdit(char) {
     setEditingChar({ ...char })
-    setEditTab('status')
     setEditDirty(false)
     if (detailView || selected?.id === char.id) {
       setSelected(char)
@@ -135,12 +134,52 @@ export default function MasterPage({ session, onBack }) {
   }
 
   function nudgeEdit(key, delta, min = 0, max = 999) {
-    setEditingChar(prev => ({ ...prev, [key]: Math.max(min, Math.min(max, (prev[key] ?? 0) + delta)) }))
+    setEditingChar(prev => {
+      const oldValue = Number(prev[key]) || 0
+      const nextValue = Math.max(min, Math.min(max, oldValue + delta))
+      const next = { ...prev, [key]: nextValue }
+      if (key.endsWith('_max')) {
+        const currentKey = key.replace('_max', '_atual')
+        const oldMaximum = oldValue
+        const current = Number(prev[currentKey]) || 0
+        if (current === oldMaximum || (current === 0 && oldMaximum === 0)) {
+          next[currentKey] = nextValue
+        }
+      }
+      return next
+    })
     setEditDirty(true)
   }
 
   function updateEdit(key, value) {
-    setEditingChar(prev => ({ ...prev, [key]: value }))
+    setEditingChar(prev => {
+      const next = { ...prev, [key]: value }
+      if (key.endsWith('_max')) {
+        const currentKey = key.replace('_max', '_atual')
+        const oldMaximum = Number(prev[key]) || 0
+        const current = Number(prev[currentKey]) || 0
+        const nextMaximum = Number(value)
+        if (current === oldMaximum || (current === 0 && oldMaximum === 0)) {
+          if (value === '') next[currentKey] = 0
+          else if (Number.isFinite(nextMaximum)) next[currentKey] = nextMaximum
+        }
+      }
+      return next
+    })
+    setEditDirty(true)
+  }
+
+  function clampEdit(key, min = 0, max = 999) {
+    setEditingChar(prev => {
+      const value = parseInt(prev[key], 10)
+      const clamped = Math.max(min, Math.min(max, Number.isNaN(value) ? min : value))
+      const next = { ...prev, [key]: clamped }
+      if (key.endsWith('_max')) {
+        const currentKey = key.replace('_max', '_atual')
+        if (Number(prev[currentKey]) === Number(prev[key])) next[currentKey] = clamped
+      }
+      return next
+    })
     setEditDirty(true)
   }
 
@@ -167,9 +206,6 @@ export default function MasterPage({ session, onBack }) {
     if (p.calculado === 'edu') return char.edu_educacao ?? 0
     return char[p.key] ?? p.base
   }
-
-  const esquivarEdit = editingChar ? Math.floor((editingChar.des_destreza ?? 0) / 2) : 0
-  const linguaEdit = editingChar ? (editingChar.edu_educacao ?? 0) : 0
 
   // Filtro de exibição
   const charsFiltrados = chars.filter(c => {
@@ -203,125 +239,14 @@ export default function MasterPage({ session, onBack }) {
           )}
         </nav>
 
-        <div className="page">
-          <div className="card" style={{ marginBottom: '1rem' }}>
-            <div className="grid-2" style={{ gap: '0.75rem', marginBottom: '0.75rem' }}>
-              <div className="field-row" style={{ marginBottom: 0 }}>
-                <label>Nome</label>
-                <input type="text" value={editingChar.name || ''} onChange={e => updateEdit('name', e.target.value)} />
-              </div>
-              <div className="field-row" style={{ marginBottom: 0 }}>
-                <label>Ocupação</label>
-                <input type="text" value={editingChar.occupation || ''} onChange={e => updateEdit('occupation', e.target.value)} placeholder="Detetive, Médico..." />
-              </div>
-            </div>
-            {/* Toggle NPC dentro do editor */}
-            <button
-              className={`btn ${editingChar.is_npc ? 'btn-danger' : 'btn-ghost'}`}
-              style={{ fontSize: '0.7rem', padding: '0.3rem 0.75rem' }}
-              onClick={() => updateEdit('is_npc', !editingChar.is_npc)}
-            >
-              {editingChar.is_npc ? '🤖 NPC — clique para marcar como Jogador' : '👤 Jogador — clique para marcar como NPC'}
-            </button>
-          </div>
-
-          <div className="tabs">
-            {[{ key: 'status', label: 'Status' }, { key: 'caract', label: 'Características' }, { key: 'pericias', label: 'Perícias' }].map(t => (
-              <button key={t.key} className={`tab-btn${editTab === t.key ? ' active' : ''}`} onClick={() => setEditTab(t.key)}>{t.label}</button>
-            ))}
-          </div>
-
-          {editTab === 'status' && STATUS.map(s => {
-            const cur = editingChar[`${s.key}_atual`] ?? 0
-            const max = editingChar[`${s.key}_max`] ?? 0
-            const pct = max > 0 ? Math.round((cur / max) * 100) : 0
-            return (
-              <div key={s.key} className="card" style={{ marginBottom: '0.75rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                  <span style={{ fontFamily: 'var(--font-display)', fontSize: '0.75rem', letterSpacing: '0.12em', color: 'var(--text-md)', textTransform: 'uppercase' }}>{s.icon} {s.label}</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: s.color }}>{cur} / {max}</span>
-                </div>
-                <div className="bar-track" style={{ marginBottom: '0.75rem' }}>
-                  <div className="bar-fill" style={{ width: `${pct}%`, background: s.color }} />
-                </div>
-                <div style={{ display: 'flex', gap: '1rem' }}>
-                  <div style={{ flex: 1 }}>
-                    <label>Atual</label>
-                    <div className="stat-ctrl">
-                      <button className="stat-ctrl-btn" onClick={() => nudgeEdit(`${s.key}_atual`, -1, 0, editingChar[`${s.key}_max`] ?? 999)}>−</button>
-                      <span className="stat-ctrl-val">{cur}</span>
-                      <button className="stat-ctrl-btn" onClick={() => nudgeEdit(`${s.key}_atual`, +1, 0, editingChar[`${s.key}_max`] ?? 999)}>+</button>
-                    </div>
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <label>Máximo</label>
-                    <div className="stat-ctrl">
-                      <button className="stat-ctrl-btn" onClick={() => nudgeEdit(`${s.key}_max`, -1, 0)}>−</button>
-                      <span className="stat-ctrl-val">{max}</span>
-                      <button className="stat-ctrl-btn" onClick={() => nudgeEdit(`${s.key}_max`, +1, 0)}>+</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-
-          {editTab === 'caract' && (
-            <div className="card">
-              <div className="section-title">Atributos</div>
-              <div className="field-grid">
-                {CARACTERISTICAS.map(c => (
-                  <div key={c.key}>
-                    <label title={c.full}>{c.label} — {c.full}</label>
-                    <div className="stat-ctrl">
-                      <button className="stat-ctrl-btn" onClick={() => nudgeEdit(c.key, -1, 0, 99)}>−</button>
-                      <span className="stat-ctrl-val" style={{ color: 'var(--gold-lt)' }}>{editingChar[c.key] ?? 0}</span>
-                      <button className="stat-ctrl-btn" onClick={() => nudgeEdit(c.key, +1, 0, 99)}>+</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div style={{ marginTop: '1rem', padding: '0.75rem', background: 'var(--surface2)', borderRadius: 'var(--radius)', fontSize: '0.8rem', color: 'var(--text-md)' }}>
-                Esquivar = <strong style={{ color: 'var(--gold)', fontFamily: 'var(--font-mono)' }}>{esquivarEdit}%</strong>
-                &nbsp;&nbsp;|&nbsp;&nbsp;
-                Língua Natural = <strong style={{ color: 'var(--gold)', fontFamily: 'var(--font-mono)' }}>{linguaEdit}%</strong>
-              </div>
-            </div>
-          )}
-
-          {editTab === 'pericias' && PERICIAS_GRUPOS.map(grupo => (
-            <div key={grupo.grupo} className="card" style={{ marginBottom: '0.75rem' }}>
-              <div className="section-title">{grupo.grupo}</div>
-              {grupo.pericias.map(p => {
-                const val = periciaVal(editingChar, p)
-                const isAuto = !!p.calculado
-                return (
-                  <div key={p.key} className="pericia-row">
-                    <span className="pericia-label">{p.label}</span>
-                    <span className="pericia-base">{p.base}%</span>
-                    {isAuto ? (
-                      <span className="pericia-val" style={{ color: 'var(--text-md)', fontStyle: 'italic' }}>{val}%</span>
-                    ) : (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <button className="stat-ctrl-btn" style={{ width: 22, height: 22, fontSize: '0.8rem' }} onClick={() => nudgeEdit(p.key, -1, 0, 99)}>−</button>
-                        <span className="pericia-val">{val}%</span>
-                        <button className="stat-ctrl-btn" style={{ width: 22, height: 22, fontSize: '0.8rem' }} onClick={() => nudgeEdit(p.key, +1, 0, 99)}>+</button>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          ))}
-
-          {editDirty && (
-            <div style={{ position: 'sticky', bottom: '1rem', marginTop: '1rem' }}>
-              <button className="btn btn-primary btn-full" onClick={saveEdit} disabled={saving}>
-                {saving ? 'Salvando...' : '💾 Salvar ficha'}
-              </button>
-            </div>
-          )}
-        </div>
+        <FichaCompleta
+          char={editingChar}
+          onUpdate={updateEdit}
+          onNudge={nudgeEdit}
+          onClamp={clampEdit}
+          editable
+          isMaster
+        />
       </div>
     )
   }
@@ -509,7 +434,7 @@ export default function MasterPage({ session, onBack }) {
             : null
 
           return (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '0.875rem', alignItems: 'stretch' }}>
+            <div className="master-character-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '0.875rem', alignItems: 'stretch' }}>
               {charsFiltrados.map(c => {
                 const pvPct  = c.pv_max    > 0 ? Math.round((c.pv_atual    / c.pv_max)    * 100) : 0
                 const sanPct = c.san_max   > 0 ? Math.round((c.san_atual   / c.san_max)   * 100) : 0
