@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import FichaCompleta from '../components/FichaCompleta'
-import { STATUS, PERICIAS_GRUPOS, CARACTERISTICAS, CHARACTER_DEFAULTS } from '../lib/characterFields'
+import { CHARACTER_DEFAULTS } from '../lib/characterFields'
 
 export default function MasterPage({ session, onBack }) {
   const { user } = useAuth()
@@ -11,7 +11,6 @@ export default function MasterPage({ session, onBack }) {
   const [chars, setChars] = useState([])
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState(null)
-  const [detailTab, setDetailTab] = useState('status')
   const [filterNpc, setFilterNpc] = useState('todos') // 'todos' | 'players' | 'npcs'
   const [detailView, setDetailView] = useState(false)
 
@@ -28,6 +27,7 @@ export default function MasterPage({ session, onBack }) {
   const [editSessionName, setEditSessionName] = useState(session.name)
   const [editSessionDesc, setEditSessionDesc] = useState(session.description || '')
   const [savingSession, setSavingSession] = useState(false)
+  const [deletingSession, setDeletingSession] = useState(false)
   const [configOpen, setConfigOpen] = useState(false)
 
   useEffect(() => {
@@ -37,6 +37,7 @@ export default function MasterPage({ session, onBack }) {
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'characters', filter: `session_id=eq.${session.id}` },
         payload => {
           setChars(prev => prev.map(c => c.id === payload.new.id ? payload.new : c))
+          setSelected(prev => prev?.id === payload.new.id ? payload.new : prev)
           if (editingChar?.id === payload.new.id && !editDirty) setEditingChar(payload.new)
         })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'characters', filter: `session_id=eq.${session.id}` },
@@ -115,10 +116,29 @@ export default function MasterPage({ session, onBack }) {
     toast('Campanha atualizada!')
   }
 
+  async function deleteSession() {
+    const confirmed = window.confirm(
+      `Excluir permanentemente a campanha "${session.name}" e todas as fichas vinculadas? Esta ação não pode ser desfeita.`
+    )
+    if (!confirmed) return
+
+    setDeletingSession(true)
+    const { error } = await supabase
+      .from('sessions')
+      .delete()
+      .eq('id', session.id)
+      .eq('master_id', user.id)
+      .select('id')
+      .single()
+    setDeletingSession(false)
+    if (error) { toast('Erro ao excluir campanha: ' + error.message, 'error'); return }
+    toast('Campanha excluída.')
+    onBack()
+  }
+
   function openCharacterDetail(char) {
     setDetailView(true)
     setSelected(char)
-    setDetailTab('status')
   }
 
   function openEdit(char) {
@@ -201,12 +221,6 @@ export default function MasterPage({ session, onBack }) {
     return '#c0392b'
   }
 
-  function periciaVal(char, p) {
-    if (p.calculado === 'des/2') return Math.floor((char.des_destreza ?? 0) / 2)
-    if (p.calculado === 'edu') return char.edu_educacao ?? 0
-    return char[p.key] ?? p.base
-  }
-
   // Filtro de exibição
   const charsFiltrados = chars.filter(c => {
     if (filterNpc === 'players') return !c.is_npc
@@ -224,8 +238,10 @@ export default function MasterPage({ session, onBack }) {
             style={{ padding: '0.3rem 0.6rem' }}
             onClick={() => {
               setEditingChar(null)
-              setDetailView(false)
-              setSelected(null)
+              if (selected?.id !== editingChar.id) {
+                setDetailView(false)
+                setSelected(null)
+              }
             }}
           >←</button>
           <span className="topnav-title" style={{ fontSize: '0.75rem' }}>Editando: {editingChar.name}</span>
@@ -246,6 +262,31 @@ export default function MasterPage({ session, onBack }) {
           onClamp={clampEdit}
           editable
           isMaster
+        />
+      </div>
+    )
+  }
+
+  if (detailView && selected) {
+    return (
+      <div className="app-shell">
+        <nav className="topnav">
+          <button
+            className="btn btn-ghost"
+            style={{ padding: '0.3rem 0.6rem' }}
+            onClick={() => setDetailView(false)}
+          >←</button>
+          <span className="topnav-title" style={{ fontSize: '0.75rem' }}>{session.name}</span>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-md)' }}>{selected.name}</span>
+          <button className="btn btn-primary" onClick={() => openEdit(selected)}>Editar</button>
+        </nav>
+        <FichaCompleta
+          char={selected}
+          editable={false}
+          isMaster={false}
+          onUpdate={() => {}}
+          onNudge={() => {}}
+          onClamp={() => {}}
         />
       </div>
     )
@@ -322,6 +363,18 @@ export default function MasterPage({ session, onBack }) {
               >
                 {savingSession ? '...' : 'Salvar Alterações'}
               </button>
+              <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
+                <button
+                  className="btn btn-danger"
+                  onClick={deleteSession}
+                  disabled={deletingSession}
+                >
+                  {deletingSession ? 'Excluindo...' : 'Excluir campanha'}
+                </button>
+                <p style={{ marginTop: '0.4rem', color: 'var(--text-dim)', fontSize: '0.75rem' }}>
+                  A exclusão também remove todas as fichas vinculadas e não pode ser desfeita.
+                </p>
+              </div>
             </div>
           )}
         </div>
@@ -523,7 +576,7 @@ export default function MasterPage({ session, onBack }) {
                         style={{ flex: 1, fontSize: '0.53rem', padding: '0.35rem' }}
                         onClick={() => openCharacterDetail(c)}
                       >
-                        ▼ Ver
+                        ▼ Ver mais
                       </button>
                       <button
                         className="btn btn-primary"
@@ -538,168 +591,6 @@ export default function MasterPage({ session, onBack }) {
           )
         })()}
 
-        {/* Layout master-detail após a primeira seleção */}
-        {detailView && selected && (
-          <div style={{ marginTop: '1.25rem', display: 'grid', gridTemplateColumns: 'minmax(180px, 220px) minmax(220px, 260px) minmax(320px, 1fr)', gap: '0.8rem', alignItems: 'stretch' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
-              {charsFiltrados.filter(c => c.id !== selected.id).map(c => (
-                <button
-                  key={c.id}
-                  className="btn btn-ghost"
-                  style={{
-                    justifyContent: 'flex-start',
-                    padding: '0.8rem 0.9rem',
-                    borderRadius: 'var(--radius)',
-                    background: 'rgba(7,26,15,0.8)',
-                    border: '1px solid var(--border)',
-                    flexDirection: 'column',
-                    alignItems: 'flex-start',
-                    gap: 3,
-                    animation: 'panelEnter 0.35s ease both',
-                    transition: 'transform 0.25s ease, border-color 0.25s ease',
-                  }}
-                  onClick={() => openCharacterDetail(c)}
-                >
-                  <span style={{ fontFamily: 'var(--font-display)',fontStyle: 'bold', fontSize: '0.82rem', color: 'var(--gold-lt)' }}>{c.name || 'Sem nome'}</span>
-                  <span style={{ fontSize: '0.52rem', fontStyle: 'italic', color: 'var(--text-dim)' }}>{c.occupation || 'Ocupação Indefinida'}</span>
-                </button>
-              ))}
-            </div>
-
-            <div style={{
-              width: '100%',
-              height: '220px',
-              flexShrink: 0,
-              overflow: 'hidden',
-              background: 'rgba(24, 19, 1, 0.92)',
-              border: '1px solid rgba(175, 132, 52, 0.35)',
-              borderRadius: 'var(--radius-lg)',
-              padding: '1rem',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              animation: 'panelEnter 0.35s ease both',
-            }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
-                  <div>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.95rem', color: 'var(--gold-lt)' }}>{selected.name}</div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)' }}>{selected.occupation || 'Ocupação não definida'}</div>
-                  </div>
-                  {selected.is_npc && <span className="badge badge-red">NPC</span>}
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                  {[
-                    { label: '❤ PV',   cur: selected.pv_atual,    max: selected.pv_max,    pct: selected.pv_max > 0 ? Math.round((selected.pv_atual / selected.pv_max) * 100) : 0 },
-                    { label: '🧠 SAN', cur: selected.san_atual,   max: selected.san_max,   pct: selected.san_max > 0 ? Math.round((selected.san_atual / selected.san_max) * 100) : 0 },
-                    { label: '✦ SRT',  cur: selected.sorte_atual, max: selected.sorte_max, pct: selected.sorte_max > 0 ? Math.round((selected.sorte_atual / selected.sorte_max) * 100) : 0 },
-                  ].map(stat => (
-                    <div key={stat.label}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-md)', marginBottom: 3 }}>
-                        <span>{stat.label}</span>
-                        <span style={{ fontFamily: 'var(--font-mono)', color: pctColor(stat.pct) }}>{stat.cur}/{stat.max}</span>
-                      </div>
-                      <div className="bar-track" style={{ height: 5 }}>
-                        <div className="bar-fill" style={{ width: `${stat.pct}%`, background: pctColor(stat.pct) }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div style={{
-              width: '100%',
-              minHeight: '280px',
-              background: 'rgba(7,26,15,0.95)',
-              border: '1px solid rgba(175, 132, 52, 0.25)',
-              borderRadius: 'var(--radius-lg)',
-              padding: '1rem',
-              boxShadow: '0 10px 30px rgba(0,0,0,0.24)',
-              animation: 'panelEnter 0.4s ease both',
-              display: 'flex',
-              flexDirection: 'column',
-              alignSelf: 'stretch',
-              overflow: 'visible',
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem', flexShrink: 0 }}>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.85rem', color: 'var(--gold)' }}>Detalhes gerais</div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-primary" style={{ fontSize: '0.53rem', padding: '0.3rem 0.65rem' }} onClick={() => openEdit(selected)}>Editar</button>
-                </div>
-              </div>
-
-              <div className="tabs">
-                {[{ key: 'status', label: 'Status' }, { key: 'caract', label: 'Características' }, { key: 'pericias', label: 'Perícias' }].map(t => (
-                  <button key={t.key} className={`tab-btn${detailTab === t.key ? ' active' : ''}`} onClick={() => setDetailTab(t.key)}>{t.label}</button>
-                ))}
-              </div>
-
-              {detailTab === 'status' && (
-                <div className="grid-3" style={{ gap: '0.75rem', marginTop: '0.9rem', alignSelf: 'stretch' }}>
-                  {STATUS.map(s => {
-                    const cur = selected[`${s.key}_atual`] ?? 0
-                    const max = selected[`${s.key}_max`] ?? 0
-                    const pct = max > 0 ? Math.round((cur / max) * 100) : 0
-                    return (
-                      <div key={s.key} style={{ background: 'var(--surface2)', borderRadius: 'var(--radius)', padding: '0.875rem', textAlign: 'center' }}>
-                        <div style={{ fontSize: '1.25rem', marginBottom: 4 }}>{s.icon}</div>
-                        <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.65rem', color: 'var(--text-md)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>{s.label}</div>
-                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.1rem', fontWeight: 500, color: s.color }}>{cur}</div>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>/ {max}</div>
-                        <div className="bar-track" style={{ marginTop: 8, height: 4 }}>
-                          <div className="bar-fill" style={{ width: `${pct}%`, background: s.color }} />
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-
-              {detailTab === 'caract' && (
-                <div className="field-grid" style={{ marginTop: '0.9rem', width: '100%' }}>
-                  {CARACTERISTICAS.map(c => (
-                    <div key={c.key} style={{ background: 'var(--surface2)', borderRadius: 'var(--radius)', padding: '0.75rem', textAlign: 'center' }}>
-                      <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.65rem', color: 'var(--text-md)', marginBottom: 4, letterSpacing: '0.12em', textTransform: 'uppercase' }}>{c.label}</div>
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.2rem', color: 'var(--gold-lt)', fontWeight: 500 }}>{selected[c.key] ?? 0}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {detailTab === 'pericias' && (
-                <div style={{ marginTop: '0.9rem', width: '100%', flex: 1 }}>
-                  <div style={{ display: 'flex', padding: '0.2rem 0.5rem', marginBottom: '0.5rem', gap: '0.5rem' }}>
-                    <span style={{ flex: 1, fontSize: '0.65rem', color: 'var(--text-dim)', fontFamily: 'var(--font-display)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Perícia</span>
-                    <span style={{ fontSize: '0.65rem', color: '#c9922a', fontFamily: 'var(--font-display)', textTransform: 'uppercase', minWidth: 52, textAlign: 'center' }}>Regular</span>
-                    <span style={{ fontSize: '0.65rem', color: '#3498db', fontFamily: 'var(--font-display)', textTransform: 'uppercase', minWidth: 44, textAlign: 'center' }}>Difícil</span>
-                    <span style={{ fontSize: '0.65rem', color: '#8e44ad', fontFamily: 'var(--font-display)', textTransform: 'uppercase', minWidth: 44, textAlign: 'center' }}>Extremo</span>
-                  </div>
-                  {PERICIAS_GRUPOS.map(grupo => (
-                    <div key={grupo.grupo} style={{ marginBottom: '1rem' }}>
-                      <div className="section-title">{grupo.grupo}</div>
-                      {grupo.pericias.map(p => {
-                        const val = periciaVal(selected, p)
-                        return (
-                          <div key={p.key} style={{ display: 'flex', alignItems: 'center', padding: '0.3rem 0.5rem', borderRadius: 6, gap: '0.5rem' }}
-                            onMouseEnter={e => e.currentTarget.style.background = 'var(--surface2)'}
-                            onMouseLeave={e => e.currentTarget.style.background = ''}
-                          >
-                            <span style={{ flex: 1, fontSize: '0.9rem', color: 'var(--text)' }}>{p.label}</span>
-                            <span style={{ minWidth: 52, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: '0.9rem', color: '#c9922a' }}>{val}%</span>
-                            <span style={{ minWidth: 44, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: '#3498db' }}>{Math.floor(val / 2)}%</span>
-                            <span style={{ minWidth: 44, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: '#8e44ad' }}>{Math.floor(val / 5)}%</span>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   )
