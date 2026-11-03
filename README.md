@@ -23,6 +23,27 @@ https://github.com/TawanVitor/Taverna/releases#release-v1.0
    - `Project URL`
    - `anon public key`
 
+### Notificações push no Android
+
+O app usa Firebase Cloud Messaging (FCM) para enviar notificações mesmo quando está fechado. O arquivo `android/app/google-services.json` é local e ignorado pelo Git; nunca o versione.
+
+1. No Firebase, cadastre o app Android com o pacote `com.cosmos.rpg` e coloque o arquivo `google-services.json` em `android/app/`.
+2. No Supabase **SQL Editor**, execute `supabase/migrations/20261102155000_push_notifications.sql` no projeto existente. As tabelas de tokens ficam protegidas por RLS e só são acessadas pela Edge Function.
+3. Crie uma chave de conta de serviço Firebase com a permissão **Firebase Cloud Messaging API Admin**. Guarde o JSON em local seguro.
+4. Implante `supabase/functions/notifications` com o Supabase CLI:
+
+   ```bash
+   supabase login
+   supabase link --project-ref SEU_PROJECT_REF
+   supabase functions deploy notifications --no-verify-jwt
+   ```
+
+   A função valida tokens de usuário por conta própria. No Supabase **Edge Functions → Secrets**, configure `FIREBASE_SERVICE_ACCOUNT` com o JSON da conta de serviço e `GITHUB_RELEASE_SECRET` com uma senha aleatória forte. Não coloque esses valores no repositório, APK, chat ou frontend.
+5. Em GitHub **Settings → Secrets and variables → Actions**, crie a variável `SUPABASE_URL` com a URL do projeto Supabase e os segredos `SUPABASE_ANON_KEY` (chave pública `anon`) e `NOTIFICATIONS_RELEASE_SECRET` (mesmo valor de `GITHUB_RELEASE_SECRET`).
+6. Gere um novo APK, instale-o e aceite a permissão de notificações. Ao registrar o dispositivo, a conta recebe uma notificação de boas-vindas uma única vez.
+
+Depois da configuração, o app notifica mestres quando jogadores entram ou alteram fichas; jogadores quando o mestre altera fichas ou configurações da campanha; e todos os dispositivos registrados em uma nova GitHub Release publicada. O fluxo de release está em `.github/workflows/notify-release.yml`.
+
 ---
 
 ## 2. Configurar o projeto local

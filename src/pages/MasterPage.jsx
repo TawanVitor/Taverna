@@ -4,6 +4,8 @@ import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import FichaCompleta from '../components/FichaCompleta'
 import { CHARACTER_DEFAULTS } from '../lib/characterFields'
+import { syncDerivedStatus } from '../lib/derivedStats'
+import { notifyAppEvent } from '../lib/notifications'
 
 export default function MasterPage({ session, onBack }) {
   const { user } = useAuth()
@@ -88,6 +90,7 @@ export default function MasterPage({ session, onBack }) {
     setChars(prev => prev.map(c => c.id === char.id ? { ...c, is_npc: newVal } : c))
     if (selected?.id === char.id) setSelected(prev => ({ ...prev, is_npc: newVal }))
     toast(newVal ? 'Marcado como NPC' : 'Marcado como Jogador')
+    await notifyAppEvent('character_updated', { characterId: char.id }, toast)
   }
 
   async function deleteChar(id, name) {
@@ -114,6 +117,7 @@ export default function MasterPage({ session, onBack }) {
     setSavingSession(false)
     if (error) { toast('Erro ao salvar', 'error'); return }
     toast('Campanha atualizada!')
+    await notifyAppEvent('campaign_updated', { sessionId: session.id }, toast)
   }
 
   async function deleteSession() {
@@ -166,7 +170,7 @@ export default function MasterPage({ session, onBack }) {
           next[currentKey] = nextValue
         }
       }
-      return next
+      return syncDerivedStatus(prev, next, key)
     })
     setEditDirty(true)
   }
@@ -184,7 +188,7 @@ export default function MasterPage({ session, onBack }) {
           else if (Number.isFinite(nextMaximum)) next[currentKey] = nextMaximum
         }
       }
-      return next
+      return syncDerivedStatus(prev, next, key)
     })
     setEditDirty(true)
   }
@@ -198,7 +202,7 @@ export default function MasterPage({ session, onBack }) {
         const currentKey = key.replace('_max', '_atual')
         if (Number(prev[currentKey]) === Number(prev[key])) next[currentKey] = clamped
       }
-      return next
+      return syncDerivedStatus(prev, next, key)
     })
     setEditDirty(true)
   }
@@ -213,6 +217,7 @@ export default function MasterPage({ session, onBack }) {
     toast('Ficha salva!')
     setEditDirty(false)
     setChars(prev => prev.map(c => c.id === editingChar.id ? { ...editingChar } : c))
+    await notifyAppEvent('character_updated', { characterId: editingChar.id }, toast)
   }
 
   function pctColor(pct) {
@@ -262,6 +267,7 @@ export default function MasterPage({ session, onBack }) {
           onClamp={clampEdit}
           editable
           isMaster
+          autoCalc
         />
       </div>
     )
@@ -287,6 +293,7 @@ export default function MasterPage({ session, onBack }) {
           onUpdate={() => {}}
           onNudge={() => {}}
           onClamp={() => {}}
+          autoCalc
         />
       </div>
     )

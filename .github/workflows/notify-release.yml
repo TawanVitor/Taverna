@@ -1,0 +1,32 @@
+name: Notify Cosmos release
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send release notification
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          RELEASE_SECRET: ${{ secrets.NOTIFICATIONS_RELEASE_SECRET }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+        run: |
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_ANON_KEY"
+          test -n "$RELEASE_SECRET"
+          payload=$(jq -n \
+            --arg title "Nova atualização do Cosmos" \
+            --arg body "A versão ${RELEASE_TAG} está disponível." \
+            --arg url "$RELEASE_URL" \
+            '{action:"release", title:$title, body:$body, url:$url}')
+          curl --fail-with-body --silent --show-error \
+            -X POST "${SUPABASE_URL}/functions/v1/notifications" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "x-release-secret: ${RELEASE_SECRET}" \
+            --data "$payload"

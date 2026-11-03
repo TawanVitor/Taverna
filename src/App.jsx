@@ -3,6 +3,7 @@ import LoginPage from './pages/LoginPage'
 import LobbyPage from './pages/LobbyPage'
 import PlayerPage from './pages/PlayerPage'
 import MasterPage from './pages/MasterPage'
+import PushNotificationsSetup from './components/PushNotifications'
 import { useState } from 'react'
 
 export default function App() {
@@ -49,27 +50,36 @@ export default function App() {
 
   if (view.page === 'player') {
     return (
-      <PlayerPage
-        session={view.session}
-        onBack={() => setView({ page: 'lobby' })}
-      />
+      <>
+        <PushNotificationsSetup />
+        <PlayerPage
+          session={view.session}
+          onBack={() => setView({ page: 'lobby' })}
+        />
+      </>
     )
   }
 
   if (view.page === 'master') {
     return (
-      <MasterPage
-        session={view.session}
-        onBack={() => setView({ page: 'lobby' })}
-      />
+      <>
+        <PushNotificationsSetup />
+        <MasterPage
+          session={view.session}
+          onBack={() => setView({ page: 'lobby' })}
+        />
+      </>
     )
   }
 
   return (
-    <LobbyPage
-      onEnterSession={(session, isMaster) =>
-        setView({ page: isMaster ? 'master' : 'player', session })
-      }
-    />
+    <>
+      <PushNotificationsSetup />
+      <LobbyPage
+        onEnterSession={(session, isMaster) =>
+          setView({ page: isMaster ? 'master' : 'player', session })
+        }
+      />
+    </>
   )
 }

@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase, supabaseConfigError } from '../lib/supabase'
+import { useToast } from '../components/Toast'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(undefined) // undefined = loading
+  const { toast } = useToast()
 
   useEffect(() => {
     if (supabaseConfigError) {
@@ -35,7 +37,22 @@ export function AuthProvider({ children }) {
 
   async function signOut() {
     if (supabaseConfigError) throw supabaseConfigError
-    await supabase.auth.signOut()
+    const token = localStorage.getItem('cosmos.push_token')
+    if (token) {
+      try {
+        const { error } = await supabase.functions.invoke('notifications', {
+          body: { action: 'unregister_device', token },
+        })
+        if (error) throw error
+        localStorage.removeItem('cosmos.push_token')
+      } catch (error) {
+        console.error('Could not unregister push notification device:', error)
+        toast('Não foi possível desativar as notificações deste aparelho.', 'error')
+      }
+    }
+
+    const { error } = await supabase.auth.signOut()
+    if (error) throw error
   }
 
   return (

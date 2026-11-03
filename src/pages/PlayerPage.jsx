@@ -4,6 +4,8 @@ import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import FichaCompleta from '../components/FichaCompleta'
 import { CHARACTER_DEFAULTS } from '../lib/characterFields'
+import { syncDerivedStatus } from '../lib/derivedStats'
+import { notifyAppEvent } from '../lib/notifications'
 
 export default function PlayerPage({ session, onBack }) {
   const { user } = useAuth()
@@ -43,7 +45,7 @@ export default function PlayerPage({ session, onBack }) {
 
   function updateNum(key, raw) {
     const val = raw === '' ? '' : parseInt(raw)
-    setChar(prev => ({ ...prev, [key]: val }))
+    setChar(prev => syncDerivedStatus(prev, { ...prev, [key]: val }, key))
     setDirty(true)
   }
 
@@ -81,14 +83,14 @@ export default function PlayerPage({ session, onBack }) {
         const currentKey = key.replace('_max', '_atual')
         if (Number(prev[currentKey]) === Number(prev[key])) next[currentKey] = clamped
       }
-      return next
+      return syncDerivedStatus(prev, next, key)
     })
   }
 
   function nudge(key, delta, min = 0, max = 999) {
     setChar(prev => {
       const next = Math.max(min, Math.min(max, (parseInt(prev[key]) || 0) + delta))
-      return { ...prev, [key]: next }
+      return syncDerivedStatus(prev, { ...prev, [key]: next }, key)
     })
     setDirty(true)
   }
@@ -109,6 +111,7 @@ export default function PlayerPage({ session, onBack }) {
     if (error) { toast('Erro ao salvar: ' + error.message, 'error'); return }
     toast('Ficha salva!')
     setDirty(false)
+    await notifyAppEvent('character_updated', { characterId: id }, toast)
   }
 
   async function resetChar() {
@@ -127,6 +130,7 @@ export default function PlayerPage({ session, onBack }) {
     setDirty(false)
     setConfirmReset(false)
     toast('Ficha resetada!')
+    await notifyAppEvent('character_updated', { characterId: char.id }, toast)
   }
 
   if (loading) return (
@@ -172,7 +176,6 @@ export default function PlayerPage({ session, onBack }) {
         )}
       </nav>
 
-      {/* Persistência futura da preferência pode usar uma coluna calc_mode. */}
       <FichaCompleta
         char={char}
         onUpdate={updateFicha}
@@ -180,6 +183,7 @@ export default function PlayerPage({ session, onBack }) {
         onClamp={clampNum}
         editable
         isMaster={false}
+        autoCalc
       />
 
       <div className="ficha-page ficha-page-footer">

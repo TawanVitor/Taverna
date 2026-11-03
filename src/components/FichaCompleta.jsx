@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import Masonry from 'react-masonry-css'
 import { CARACTERISTICAS, PERICIAS_GRUPOS, STATUS } from '../lib/characterFields'
-import { esquivarBase, linguaNatural, mov, pvMax, sanMax } from '../lib/derivedStats'
+import { corpo, danoExtra, esquivarBase, linguaNatural, mov, pvMax, sanMax } from '../lib/derivedStats'
 
 const periciasBreakpoints = {
   default: 4,
@@ -54,6 +54,9 @@ export default function FichaCompleta({
     numberValue(char.tam_tamanho),
     numberValue(char.age)
   )
+  const combatSum = numberValue(char.for_forca) + numberValue(char.tam_tamanho)
+  const damageBonus = danoExtra(numberValue(char.for_forca), numberValue(char.tam_tamanho))
+  const build = corpo(numberValue(char.for_forca), numberValue(char.tam_tamanho))
 
   function maximumValue(status) {
     if (!autoCalc) return numberValue(char[`${status.key}_max`])
@@ -406,6 +409,23 @@ export default function FichaCompleta({
 
       <section className="ficha-pericias-section">
         <h2 className="ficha-pericias-title">Perícias</h2>
+        <section className="card ficha-combat-card" aria-label="Valores de combate">
+          <h3 className="ficha-combat-title">Combate</h3>
+          <div className="ficha-combat-stats">
+            <div className="ficha-combat-stat">
+              <span className="ficha-combat-label">FOR + TAM</span>
+              <span className="ficha-combat-value">{combatSum}</span>
+            </div>
+            <div className="ficha-combat-stat">
+              <span className="ficha-combat-label">Dano Extra</span>
+              <span className="ficha-combat-value">{damageBonus}</span>
+            </div>
+            <div className="ficha-combat-stat">
+              <span className="ficha-combat-label">Corpo</span>
+              <span className="ficha-combat-value">{build > 0 ? `+${build}` : build}</span>
+            </div>
+          </div>
+        </section>
         <div className="ficha-pericias-legend">
           <span className="ficha-legend-label">Legenda:</span>
           <span className="ficha-legend-regular">Regular = valor cheio</span>

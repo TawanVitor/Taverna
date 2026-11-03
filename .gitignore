@@ -6,3 +6,5 @@ dist
 *.jks
 *.keystore
 keystore.properties
+/android/app/google-services.json
+/supabase/.temp/

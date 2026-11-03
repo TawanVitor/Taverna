@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import { CHARACTER_DEFAULTS } from '../lib/characterFields'
+import { notifyAppEvent } from '../lib/notifications'
 
 function CampaignTitle({ name }) {
   const [playing, setPlaying] = useState(false)
@@ -169,7 +170,7 @@ export default function LobbyPage({ onEnterSession }) {
       .maybeSingle()
 
     if (!existing) {
-      const { error: insertError } = await supabase
+      const { data: newCharacter, error: insertError } = await supabase
         .from('characters')
         .insert({
           ...CHARACTER_DEFAULTS,
@@ -177,14 +178,19 @@ export default function LobbyPage({ onEnterSession }) {
           user_id: user.id,
           name: 'Investigador',
         })
+        .select('id')
+        .single()
       if (insertError) {
         toast('Erro ao criar ficha: ' + insertError.message, 'error')
         setJoining(false)
         return
       }
+      setJoining(false)
+      await notifyAppEvent('player_joined', { characterId: newCharacter.id }, toast)
+    } else {
+      setJoining(false)
     }
 
-    setJoining(false)
     toast(`Entrou em "${session.name}"!`)
     setJoinCode('')
     loadSessions()

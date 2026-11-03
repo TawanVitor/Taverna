@@ -10,6 +10,30 @@ export function sanMax(pod) {
   return pod
 }
 
+/** Keeps maximum HP/SAN in sync with their attributes and preserves depleted current values. */
+export function syncDerivedStatus(previous, next, changedKey) {
+  const updates = []
+  if (changedKey === 'con_constituicao' || changedKey === 'tam_tamanho') {
+    updates.push(['pv', pvMax(Number(next.con_constituicao) || 0, Number(next.tam_tamanho) || 0)])
+  }
+  if (changedKey === 'pod_poder') {
+    updates.push(['san', sanMax(Number(next.pod_poder) || 0)])
+  }
+
+  for (const [key, maximum] of updates) {
+    const maximumKey = `${key}_max`
+    const currentKey = `${key}_atual`
+    const previousMaximum = Number(previous[maximumKey]) || 0
+    const current = Number(previous[currentKey]) || 0
+    next[maximumKey] = maximum
+    if (current === previousMaximum || (current === 0 && previousMaximum === 0)) {
+      next[currentKey] = maximum
+    }
+  }
+
+  return next
+}
+
 /** Calcula o movimento, incluindo a redução por idade. */
 export function mov(forca, destreza, tamanho, idade) {
   const base = forca > tamanho && destreza > tamanho
