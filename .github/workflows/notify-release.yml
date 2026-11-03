@@ -3,6 +3,23 @@ name: Notify Cosmos release
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Título da notificação
+        required: true
+        default: Atualização do Cosmos
+        type: string
+      body:
+        description: Mensagem enviada aos dispositivos registrados
+        required: true
+        default: Uma nova atualização do Cosmos está disponível.
+        type: string
+      url:
+        description: Link opcional aberto ao tocar na notificação
+        required: false
+        default: https://cosmoscoc.vercel.app
+        type: string
 
 jobs:
   notify:
@@ -15,14 +32,26 @@ jobs:
           RELEASE_SECRET: ${{ secrets.NOTIFICATIONS_RELEASE_SECRET }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_URL: ${{ github.event.release.html_url }}
+          INPUT_TITLE: ${{ inputs.title }}
+          INPUT_BODY: ${{ inputs.body }}
+          INPUT_URL: ${{ inputs.url }}
         run: |
           test -n "$SUPABASE_URL"
           test -n "$SUPABASE_ANON_KEY"
           test -n "$RELEASE_SECRET"
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            title="Nova atualização do Cosmos"
+            body="A versão ${RELEASE_TAG} está disponível."
+            url="$RELEASE_URL"
+          else
+            title="$INPUT_TITLE"
+            body="$INPUT_BODY"
+            url="$INPUT_URL"
+          fi
           payload=$(jq -n \
-            --arg title "Nova atualização do Cosmos" \
-            --arg body "A versão ${RELEASE_TAG} está disponível." \
-            --arg url "$RELEASE_URL" \
+            --arg title "$title" \
+            --arg body "$body" \
+            --arg url "$url" \
             '{action:"release", title:$title, body:$body, url:$url}')
           curl --fail-with-body --silent --show-error \
             -X POST "${SUPABASE_URL}/functions/v1/notifications" \

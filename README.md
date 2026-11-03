@@ -42,7 +42,7 @@ O app usa Firebase Cloud Messaging (FCM) para enviar notificações mesmo quando
 5. Em GitHub **Settings → Secrets and variables → Actions**, crie a variável `SUPABASE_URL` com a URL do projeto Supabase e os segredos `SUPABASE_ANON_KEY` (chave pública `anon`) e `NOTIFICATIONS_RELEASE_SECRET` (mesmo valor de `GITHUB_RELEASE_SECRET`).
 6. Gere um novo APK, instale-o e aceite a permissão de notificações. Ao registrar o dispositivo, a conta recebe uma notificação de boas-vindas uma única vez.
 
-Depois da configuração, o app notifica mestres quando jogadores entram ou alteram fichas; jogadores quando o mestre altera fichas ou configurações da campanha; e todos os dispositivos registrados em uma nova GitHub Release publicada. O fluxo de release está em `.github/workflows/notify-release.yml`.
+Depois da configuração, o app notifica mestres quando jogadores entram ou alteram fichas; jogadores quando o mestre altera fichas ou configurações da campanha; e todos os dispositivos registrados em uma nova GitHub Release publicada. Para enviar um aviso geral manualmente, use **Actions → Notify Cosmos release → Run workflow** no GitHub e informe título, mensagem e link opcional. O fluxo usa os secrets configurados no repositório; eles não precisam ser copiados nem compartilhados.
 
 ---
 
