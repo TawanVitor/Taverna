@@ -181,31 +181,17 @@ export default function PlayerPage({ session, onBack }) {
         onUpdate={updateFicha}
         onNudge={nudge}
         onClamp={clampNum}
+        confirmReset={confirmReset}
+        resetting={resetting}
+        onResetRequested={() => setConfirmReset(true)}
+        onCancelReset={() => setConfirmReset(false)}
+        onConfirmReset={resetChar}
         editable
         isMaster={false}
         autoCalc
       />
 
       <div className="ficha-page ficha-page-footer">
-        <section className="card ficha-danger-zone">
-          <div className="section-title">Zona de perigo</div>
-          {!confirmReset ? (
-            <button className="btn btn-danger" style={{ fontSize: '0.75rem' }} onClick={() => setConfirmReset(true)}>
-              🔄 Resetar ficha (valores base)
-            </button>
-          ) : (
-            <div className="ficha-reset-confirm">
-              <span>Apaga todos os valores. Confirma?</span>
-              <div>
-                <button className="btn btn-ghost" onClick={() => setConfirmReset(false)}>Cancelar</button>
-                <button className="btn btn-danger" onClick={resetChar} disabled={resetting}>
-                  {resetting ? '...' : 'Confirmar'}
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
-
         {dirty && (
           <div className="ficha-sticky-save">
             <button className="btn btn-primary btn-full" onClick={save} disabled={saving}>

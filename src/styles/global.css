@@ -1175,6 +1175,105 @@ input:focus, textarea:focus {
 .ficha-page-footer { padding-top: 0; }
 .ficha-danger-zone { border-color: var(--red); }
 
+.eye-reset-button {
+  display: flex;
+  width: min(100%, 280px);
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto;
+  padding: 0.25rem 0.5rem 0.65rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text-md);
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.eye-reset-button:hover,
+.eye-reset-button:focus-visible {
+  background: rgba(155, 35, 53, 0.1);
+  border-color: rgba(155, 35, 53, 0.55);
+  outline: none;
+}
+
+.eye-reset-canvas,
+.eye-reset-fallback {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.eye-reset-button-fallback .eye-reset-canvas { display: none; }
+
+.eye-reset-caption {
+  color: var(--text-dim);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ficha-meter-wrap { isolation: isolate; }
+.ficha-meter-eye {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: 42%;
+  max-width: 116px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.ficha-meter-eye:hover,
+.ficha-meter-eye:focus-visible {
+  background: transparent;
+  border-color: transparent;
+  filter: drop-shadow(0 0 8px rgba(232, 184, 75, 0.6));
+}
+
+.ficha-meter-eye .eye-reset-caption { display: none; }
+.ficha-meter-eye .eye-reset-canvas,
+.ficha-meter-eye .eye-reset-fallback { aspect-ratio: 1; }
+
+.ficha-meter-reset-confirm {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: min(90%, 230px);
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  background: rgba(10, 9, 5, 0.96);
+  border-color: var(--red);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.ficha-meter-reset-confirm strong { color: var(--text); }
+.ficha-meter-reset-confirm > div { justify-content: center; }
+
+.eye-reset-loading {
+  padding: 1.5rem;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.ficha-meter-eye-loading {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  padding: 0.25rem;
+  transform: translate(-50%, -50%);
+}
+
 .ficha-reset-confirm {
   display: flex;
   justify-content: space-between;

@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import Masonry from 'react-masonry-css'
 import { CARACTERISTICAS, PERICIAS_GRUPOS, STATUS } from '../lib/characterFields'
 import { corpo, danoExtra, esquivarBase, linguaNatural, mov, pvMax, sanMax } from '../lib/derivedStats'
+
+const EyeResetButton = lazy(() => import('./EyeResetButton'))
 
 const periciasBreakpoints = {
   default: 4,
@@ -45,6 +47,11 @@ export default function FichaCompleta({
   editable,
   isMaster,
   autoCalc = false,
+  confirmReset = false,
+  resetting = false,
+  onResetRequested,
+  onCancelReset,
+  onConfirmReset,
 }) {
   const holdRef = useRef({ timeout: null, interval: null, handledPointer: false })
   const arcAngles = [-148, -28, 92]
@@ -183,9 +190,31 @@ export default function FichaCompleta({
                   </g>
                 )
               })}
-              <circle cx="100" cy="100" r="24" fill="url(#ficha-cosmos-gradient)" className="ficha-meter-logo-bg" />
-              <image href="/Cosmos.png" x="71" y="72" width="60" height="60" preserveAspectRatio="xMidYMid meet" />
+              {(!editable || !onResetRequested) && (
+                <>
+                  <circle cx="100" cy="100" r="24" fill="url(#ficha-cosmos-gradient)" className="ficha-meter-logo-bg" />
+                  <image href="/Cosmos.png" x="71" y="72" width="60" height="60" preserveAspectRatio="xMidYMid meet" />
+                </>
+              )}
             </svg>
+            {editable && onResetRequested && (
+              confirmReset ? (
+                <div className="ficha-reset-confirm ficha-meter-reset-confirm" role="dialog" aria-label="Confirmar limpeza da ficha">
+                  <strong>Restaurar valores padrão?</strong>
+                  <span>A identificação será mantida.</span>
+                  <div>
+                    <button type="button" className="btn btn-ghost" onClick={onCancelReset}>Cancelar</button>
+                    <button type="button" className="btn btn-danger" onClick={onConfirmReset} disabled={resetting}>
+                      {resetting ? '...' : 'Resetar'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <Suspense fallback={<div className="eye-reset-loading ficha-meter-eye-loading">...</div>}>
+                  <EyeResetButton onClosed={onResetRequested} />
+                </Suspense>
+              )
+            )}
           </div>
 
           <div className="ficha-status-controls">
