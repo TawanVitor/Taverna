@@ -34,7 +34,7 @@ html { font-size: 16px; }
 
 body {
   background: var(--bg);
-  background-image: url('/bg.gif');
+  background-image: linear-gradient(rgba(0, 0, 0, 0.774), rgba(0, 0, 0, 0.801)), url('/fundo_4.png');
   background-size: cover;
   background-position: center -12px;
   background-attachment: scroll;
@@ -54,7 +54,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: rgba(24, 19, 1, 0.82);
+  background: rgba(26, 15, 4, 0.685);
   border: none;
   box-shadow: none;
 }
