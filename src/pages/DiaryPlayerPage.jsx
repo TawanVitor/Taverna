@@ -3,7 +3,7 @@ import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import CosmosEye from '../components/CosmosEye'
-import DiaryTree from '../components/DiaryTree'
+import DiaryTree, { DiaryTreeIcon } from '../components/DiaryTree'
 import { getNavigationState, pushNavigationState, replaceNavigationState } from '../lib/navigation'
 import {
   applyDiaryHighlights,
@@ -48,7 +48,7 @@ function PlayerDiaryTreeNode({ node, style, onOpenPage, onOpenFolder }) {
             node.toggle()
           }}
         >
-          <span className="diary-arborist-icon" aria-hidden="true">▱</span>
+          <DiaryTreeIcon kind="folder" className="diary-arborist-icon" />
           <span>{item.name}</span>
         </button>
         <button
@@ -77,7 +77,7 @@ function PlayerDiaryTreeNode({ node, style, onOpenPage, onOpenFolder }) {
           onOpenPage(item.source)
         }}
       >
-        <span className="diary-arborist-icon" aria-hidden="true">▤</span>
+        <DiaryTreeIcon kind="page" className="diary-arborist-icon" />
         <span>{item.name}</span>
         <small>{new Date(item.source.published_at).toLocaleDateString()}</small>
       </button>
@@ -908,7 +908,7 @@ export default function DiaryPlayerPage({ diary }) {
                 ) : currentFolderId === null ? (
                   <nav className="diary-player-tree" aria-label="Pastas e páginas do diário">
                     <div className="diary-player-tree-root">
-                      <span aria-hidden="true">▱</span>
+                      <DiaryTreeIcon kind="folder" className="diary-player-tree-root-icon" />
                       <strong>Raiz</strong>
                     </div>
                     <DiaryTree

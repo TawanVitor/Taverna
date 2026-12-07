@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { filenameForStorage } from '../lib/diary'
-import DiaryTree from '../components/DiaryTree'
+import DiaryTree, { DiaryTreeIcon } from '../components/DiaryTree'
 import { buildDiaryTreeItems, moveDiaryTreeItems } from '../lib/diaryTree'
 import { getNavigationState, pushNavigationState } from '../lib/navigation'
 
@@ -82,7 +82,7 @@ function MasterDiaryTreeNode({
               node.toggle()
             }}
           >
-            <span className="diary-arborist-icon" aria-hidden="true">▱</span>
+            <DiaryTreeIcon kind="folder" className="diary-arborist-icon" />
             <span>{item.name}</span>
           </button>
           <div className="diary-arborist-actions">
@@ -122,7 +122,7 @@ function MasterDiaryTreeNode({
             onOpenPage(item.source)
           }}
         >
-          <span className="diary-arborist-icon" aria-hidden="true">▤</span>
+          <DiaryTreeIcon kind="page" className="diary-arborist-icon" />
           <span>{item.name}</span>
           <small className={`diary-status-pill${item.source.published ? ' published' : ''}`}>
             {item.source.published ? 'Liberada' : 'Rascunho'}
