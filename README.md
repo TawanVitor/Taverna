@@ -19,7 +19,8 @@ https://github.com/TawanVitor/Taverna/releases#release-v1.0
 
 1. Crie um projeto no Supabase
 2. Vá em **SQL Editor → New Query** e rode o conteúdo de `supabase_schema.sql`
-3. Vá em **Project Settings → API** e copie:
+3. Para habilitar Mesas e Diários de campanha, execute `supabase/migrations/20261205195000_campaign_diary.sql`, `supabase/migrations/20261206170500_create_diary_rpc.sql`, `supabase/migrations/20261206171000_create_diary_content_rpcs.sql`, `supabase/migrations/20261206174000_diary_blocknote_content.sql`, `supabase/migrations/20261206182100_diary_cover_image.sql` e `supabase/migrations/20261206183000_diary_tree_ordering.sql` no **SQL Editor**, nessa ordem. Se as anteriores já foram aplicadas, execute somente as que ainda faltam, mantendo essa ordem.
+4. Vá em **Project Settings → API** e copie:
    - `Project URL`
    - `anon public key`
 
@@ -75,6 +76,14 @@ npm run dev
 ```
 
 Acesse `http://localhost:5173`
+
+### Testar o Diário de campanha
+
+1. Aplique as migrações do Diário no Supabase, incluindo `supabase/migrations/20261206182100_diary_cover_image.sql` e `supabase/migrations/20261206183000_diary_tree_ordering.sql`.
+2. Entre com uma conta de mestre, crie um diário, depois crie uma pasta e uma página com texto formatado e imagens.
+3. Libere a página e copie o código. Em outro navegador ou sessão com uma segunda conta, entre pelo mesmo campo de código do Lobby.
+4. Confirme que a novidade abre sobre o Diário, que rascunhos não aparecem e que anotações, tags e marca-textos de um jogador não aparecem para o outro.
+5. Teste o voltar do navegador e do Android entre páginas, pastas, ficha/diário e Lobby; a interface não deve exibir setas de voltar.
 
 ---
 
@@ -151,11 +160,15 @@ src/
     characterFields.js   ← definição de todos os campos da ficha CoC
   components/
     Toast.jsx            ← notificações
+    RichTextEditor.jsx   ← editor BlockNote do Diário
+    CosmosEye.jsx        ← olho decorativo do Diário
   pages/
     LoginPage.jsx        ← tela de login/cadastro
     LobbyPage.jsx        ← lista e criação de campanhas
     PlayerPage.jsx       ← ficha completa do jogador
     MasterPage.jsx       ← visão do mestre (todos os jogadores)
+    DiaryMasterPage.jsx  ← organização e publicação do Diário
+    DiaryPlayerPage.jsx  ← leitura, anotações e marcações pessoais
   styles/
     global.css           ← tema gótico escuro
   App.jsx                ← roteador entre páginas
@@ -182,3 +195,5 @@ O Supabase Realtime usa WebSockets para ouvir mudanças no banco.
 | Lobby | Todos | Ver campanhas, criar, entrar com código |
 | Ficha (Jogador) | Jogador | Editar status, características e perícias |
 | Visão do Mestre | Mestre | Ver todos os investigadores em tempo real |
+| Diário (Mestre) | Mestre | Organizar páginas e imagens em pastas, formatar texto e liberar/ocultar informações |
+| Diário (Jogador) | Jogador | Ler conteúdo liberado, receber novidades ao vivo e criar anotações, tags e marca-textos privados |

@@ -3,12 +3,67 @@ import LoginPage from './pages/LoginPage'
 import LobbyPage from './pages/LobbyPage'
 import PlayerPage from './pages/PlayerPage'
 import MasterPage from './pages/MasterPage'
+import DiaryMasterPage from './pages/DiaryMasterPage'
+import DiaryPlayerPage from './pages/DiaryPlayerPage'
 import PushNotificationsSetup from './components/PushNotifications'
-import { useState } from 'react'
+import { App as CapacitorApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
+import { useEffect, useState } from 'react'
+import { getNavigationState, goBackInApp, initializeNavigation, pushNavigationState } from './lib/navigation'
 
 export default function App() {
   const { user, configError } = useAuth()
   const [view, setView] = useState({ page: 'lobby' })
+
+  useEffect(() => {
+    initializeNavigation({ page: 'lobby' })
+    function handlePopState(event) {
+      const navigation = getNavigationState(event.state)
+      setView(navigation?.app || { page: 'lobby' })
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    let active = true
+    let nativeBackListener
+    if (Capacitor.isNativePlatform()) {
+      CapacitorApp.addListener('backButton', () => {
+        const navigation = getNavigationState()
+        if (navigation?.depth > 0) goBackInApp()
+        else void CapacitorApp.exitApp()
+      }).then(listener => {
+        if (active) nativeBackListener = listener
+        else listener.remove()
+      }).catch(error => {
+        console.error('Não foi possível registrar o botão voltar do Android:', error)
+      })
+    }
+
+    return () => {
+      active = false
+      window.removeEventListener('popstate', handlePopState)
+      nativeBackListener?.remove()
+    }
+  }, [])
+
+  function navigateBack() {
+    if (getNavigationState()?.depth > 0) goBackInApp()
+    else setView({ page: 'lobby' })
+  }
+
+  function enterSpace(space, isMaster, spaceType) {
+    const nextView = spaceType === 'diary'
+      ? { page: isMaster ? 'diary-master' : 'diary-player', diary: space }
+      : { page: isMaster ? 'master' : 'player', session: space }
+    pushNavigationState({
+      app: nextView,
+      master: nextView.page === 'master' ? { screen: 'list' } : null,
+      diaryMaster: nextView.page === 'diary-master' ? { screen: 'library' } : null,
+      diaryPlayer: nextView.page === 'diary-player'
+        ? { screen: 'library', folderId: null, folderStack: [null] }
+        : null,
+    })
+    setView(nextView)
+  }
 
   if (configError) {
     return (
@@ -48,13 +103,34 @@ export default function App() {
 
   if (!user) return <LoginPage />
 
+  if (view.page === 'diary-player') {
+    return (
+      <>
+        <PushNotificationsSetup />
+        <DiaryPlayerPage
+          diary={view.diary}
+        />
+      </>
+    )
+  }
+
+  if (view.page === 'diary-master') {
+    return (
+      <>
+        <PushNotificationsSetup />
+        <DiaryMasterPage
+          diary={view.diary}
+        />
+      </>
+    )
+  }
+
   if (view.page === 'player') {
     return (
       <>
         <PushNotificationsSetup />
         <PlayerPage
           session={view.session}
-          onBack={() => setView({ page: 'lobby' })}
         />
       </>
     )
@@ -66,7 +142,7 @@ export default function App() {
         <PushNotificationsSetup />
         <MasterPage
           session={view.session}
-          onBack={() => setView({ page: 'lobby' })}
+          onBack={navigateBack}
         />
       </>
     )
@@ -75,11 +151,7 @@ export default function App() {
   return (
     <>
       <PushNotificationsSetup />
-      <LobbyPage
-        onEnterSession={(session, isMaster) =>
-          setView({ page: isMaster ? 'master' : 'player', session })
-        }
-      />
+      <LobbyPage onEnterSpace={enterSpace} />
     </>
   )
 }

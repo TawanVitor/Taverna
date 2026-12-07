@@ -81,7 +81,7 @@ function makeIrisTexture() {
   return texture
 }
 
-export default function EyeResetButton({ onClosed }) {
+export default function EyeResetButton({ onClosed, decorative = false }) {
   const canvasRef = useRef(null)
   const onClosedRef = useRef(onClosed)
   const animationFrameRef = useRef(null)
@@ -325,13 +325,18 @@ export default function EyeResetButton({ onClosed }) {
     targetOpennessRef.current = 0
   }
 
+  const Wrapper = decorative ? 'div' : 'button'
+
   return (
-    <button
-      type="button"
-      className={`eye-reset-button ficha-meter-eye${webglUnavailable ? ' eye-reset-button-fallback' : ''}`}
-      onClick={closeEye}
-      aria-label="Abrir confirmação para resetar a ficha"
-      title="Limpar ficha e voltar aos valores padrão"
+    <Wrapper
+      {...(!decorative && {
+        type: 'button',
+        onClick: closeEye,
+        'aria-label': 'Abrir confirmação para resetar a ficha',
+        title: 'Limpar ficha e voltar aos valores padrão',
+      })}
+      className={`${decorative ? 'cosmos-eye-display' : 'eye-reset-button ficha-meter-eye'}${webglUnavailable ? ' eye-reset-button-fallback' : ''}`}
+      aria-hidden={decorative ? 'true' : undefined}
     >
       <canvas ref={canvasRef} className="eye-reset-canvas" aria-hidden="true" />
       {webglUnavailable && (
@@ -342,7 +347,7 @@ export default function EyeResetButton({ onClosed }) {
           <circle cx="85" cy="39" r="4" fill="#fff" opacity=".8" />
         </svg>
       )}
-      <span className="eye-reset-caption">O olho que tudo vê</span>
-    </button>
+      {!decorative && <span className="eye-reset-caption">O olho que tudo vê</span>}
+    </Wrapper>
   )
 }

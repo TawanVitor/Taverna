@@ -135,7 +135,7 @@ export default function LoginPage() {
       </div>
 
       <p style={{ color: 'var(--text-md)', fontSize: '0.9rem', fontStyle: 'italic' }}>
-        pardal ☆
+        Tawan ☆
       </p>
     </div>
   )

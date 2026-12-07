@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -6,6 +6,7 @@ import FichaCompleta from '../components/FichaCompleta'
 import { CHARACTER_DEFAULTS } from '../lib/characterFields'
 import { syncDerivedStatus } from '../lib/derivedStats'
 import { notifyAppEvent } from '../lib/notifications'
+import { getNavigationState, pushNavigationState } from '../lib/navigation'
 
 export default function MasterPage({ session, onBack }) {
   const { user } = useAuth()
@@ -31,6 +32,8 @@ export default function MasterPage({ session, onBack }) {
   const [savingSession, setSavingSession] = useState(false)
   const [deletingSession, setDeletingSession] = useState(false)
   const [configOpen, setConfigOpen] = useState(false)
+  const charsRef = useRef(chars)
+  charsRef.current = chars
 
   useEffect(() => {
     loadChars()
@@ -49,6 +52,34 @@ export default function MasterPage({ session, onBack }) {
       .subscribe()
     return () => supabase.removeChannel(channel)
   }, [session.id])
+
+  useEffect(() => {
+    function handlePopState(event) {
+      const navigation = getNavigationState(event.state)
+      if (navigation?.app?.page !== 'master') return
+
+      const screen = navigation.master || { screen: 'list' }
+      const char = charsRef.current.find(item => item.id === screen.characterId)
+      if (screen.screen === 'edit' && char) {
+        const returnToDetail = screen.returnTo === 'detail'
+        setEditingChar({ ...char })
+        setEditDirty(false)
+        setSelected(returnToDetail ? char : null)
+        setDetailView(returnToDetail)
+      } else if (screen.screen === 'detail' && char) {
+        setEditingChar(null)
+        setSelected(char)
+        setDetailView(true)
+      } else {
+        setEditingChar(null)
+        setSelected(null)
+        setDetailView(false)
+      }
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
 
   async function loadChars() {
     setLoading(true)
@@ -141,14 +172,25 @@ export default function MasterPage({ session, onBack }) {
   }
 
   function openCharacterDetail(char) {
+    pushNavigationState({
+      master: { screen: 'detail', characterId: char.id },
+    })
     setDetailView(true)
     setSelected(char)
   }
 
   function openEdit(char) {
+    const returnToDetail = detailView || selected?.id === char.id
+    pushNavigationState({
+      master: {
+        screen: 'edit',
+        characterId: char.id,
+        returnTo: returnToDetail ? 'detail' : 'list',
+      },
+    })
     setEditingChar({ ...char })
     setEditDirty(false)
-    if (detailView || selected?.id === char.id) {
+    if (returnToDetail) {
       setSelected(char)
       setDetailView(true)
     } else {
@@ -238,17 +280,6 @@ export default function MasterPage({ session, onBack }) {
     return (
       <div className="app-shell">
         <nav className="topnav">
-          <button
-            className="btn btn-ghost"
-            style={{ padding: '0.3rem 0.6rem' }}
-            onClick={() => {
-              setEditingChar(null)
-              if (selected?.id !== editingChar.id) {
-                setDetailView(false)
-                setSelected(null)
-              }
-            }}
-          >←</button>
           <span className="topnav-title" style={{ fontSize: '0.75rem' }}>Editando: {editingChar.name}</span>
           <span className={`badge ${editingChar.is_npc ? 'badge-red' : 'badge-gold'}`} style={{ fontSize: '0.6rem' }}>
             {editingChar.is_npc ? '🤖 NPC' : '🗡 Jogador'}
@@ -277,11 +308,6 @@ export default function MasterPage({ session, onBack }) {
     return (
       <div className="app-shell">
         <nav className="topnav">
-          <button
-            className="btn btn-ghost"
-            style={{ padding: '0.3rem 0.6rem' }}
-            onClick={() => setDetailView(false)}
-          >←</button>
           <span className="topnav-title" style={{ fontSize: '0.75rem' }}>{session.name}</span>
           <span style={{ fontSize: '0.75rem', color: 'var(--text-md)' }}>{selected.name}</span>
           <button className="btn btn-primary" onClick={() => openEdit(selected)}>Editar</button>
@@ -303,7 +329,6 @@ export default function MasterPage({ session, onBack }) {
   return (
     <div className="app-shell">
       <nav className="topnav">
-        <button className="btn btn-ghost" style={{ padding: '0.3rem 0.6rem' }} onClick={onBack}>←</button>
         <span className="topnav-title" style={{ fontSize: '0.75rem' }}>{session.name}</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.75rem', color: 'var(--text-md)' }}>
           <span className="pulse-dot online" />

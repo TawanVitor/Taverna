@@ -7,7 +7,7 @@ import { CHARACTER_DEFAULTS } from '../lib/characterFields'
 import { syncDerivedStatus } from '../lib/derivedStats'
 import { notifyAppEvent } from '../lib/notifications'
 
-export default function PlayerPage({ session, onBack }) {
+export default function PlayerPage({ session }) {
   const { user } = useAuth()
   const { toast } = useToast()
   const [char, setChar] = useState(null)
@@ -136,7 +136,6 @@ export default function PlayerPage({ session, onBack }) {
   if (loading) return (
     <div className="app-shell">
       <nav className="topnav">
-        <button className="btn btn-ghost" onClick={onBack}>←</button>
         <span className="topnav-title">{session.name}</span>
       </nav>
       <div className="spinner">
@@ -159,7 +158,9 @@ export default function PlayerPage({ session, onBack }) {
 
   if (!char) return (
     <div className="app-shell">
-      <nav className="topnav"><button className="btn btn-ghost" onClick={onBack}>←</button></nav>
+      <nav className="topnav">
+        <span className="topnav-title">{session.name}</span>
+      </nav>
       <div className="page" style={{ textAlign: 'center', paddingTop: '3rem', color: 'var(--text-md)' }}>Ficha não encontrada.</div>
     </div>
   )
@@ -167,7 +168,6 @@ export default function PlayerPage({ session, onBack }) {
   return (
     <div className="app-shell player-shell">
       <nav className="topnav">
-        <button className="btn btn-ghost" style={{ padding: '0.3rem 0.6rem' }} onClick={onBack}>←</button>
         <span className="topnav-title" style={{ fontSize: '0.75rem' }}>{session.name}</span>
         {dirty && (
           <button className="btn btn-primary" style={{ padding: '0.35rem 0.9rem' }} onClick={save} disabled={saving}>

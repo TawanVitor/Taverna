@@ -60,14 +60,16 @@ function CampaignTitle({ name }) {
   )
 }
 
-export default function LobbyPage({ onEnterSession }) {
+export default function LobbyPage({ onEnterSpace }) {
   const { user, signOut } = useAuth()
   const { toast } = useToast()
   const [sessions, setSessions] = useState([])
+  const [diaries, setDiaries] = useState([])
   const [loading, setLoading] = useState(true)
   const [newName, setNewName] = useState('')
   const [newDescription, setNewDescription] = useState('')
   const [masterName, setMasterName] = useState('')
+  const [newSpaceType, setNewSpaceType] = useState('session')
   const [joinCode, setJoinCode] = useState('')
   const [creating, setCreating] = useState(false)
   const [joining, setJoining] = useState(false)
@@ -115,31 +117,51 @@ export default function LobbyPage({ onEnterSession }) {
       seen.add(s.id)
       return true
     }))
+
+    const { data: diaryData, error: diaryError } = await supabase
+      .from('campaign_diaries')
+      .select('*')
+      .order('created_at', { ascending: false })
+    if (diaryError) {
+      toast(`Erro ao carregar diários: ${diaryError.message}`, 'error')
+      setDiaries([])
+    } else {
+      setDiaries(diaryData || [])
+    }
     setLoading(false)
   }
 
   async function createSession(e) {
     e.preventDefault()
     if (!newName.trim()) return
-    if (!masterName.trim()) { toast('Insira seu nome de mestre', 'error'); return }
+    if (newSpaceType === 'session' && !masterName.trim()) {
+      toast('Insira seu nome de mestre', 'error')
+      return
+    }
     setCreating(true)
-    const { data, error } = await supabase
-      .from('sessions')
-      .insert({ 
-        name: newName.trim(), 
-        description: newDescription.trim(), 
-        master_id: user.id, 
-        master_email: user.email,
-        master_name: masterName.trim()
-      })
-      .select()
-      .single()
+    const creation = newSpaceType === 'diary'
+      ? supabase.rpc('create_campaign_diary', {
+          p_name: newName.trim(),
+          p_description: newDescription.trim(),
+        })
+      : supabase.from('sessions').insert({
+          name: newName.trim(),
+          description: newDescription.trim(),
+          master_id: user.id,
+          master_email: user.email,
+          master_name: masterName.trim(),
+        }).select().single()
+    const { data, error } = await creation
     setCreating(false)
-    if (error) { toast(error.message, 'error'); return }
-    toast(`Campanha "${data.name}" criada! Código: ${data.invite_code}`)
+    if (error) {
+      toast(`Erro ao criar ${newSpaceType === 'diary' ? 'diário' : 'mesa'}: ${error.message}`, 'error')
+      return
+    }
+    toast(`${newSpaceType === 'diary' ? 'Diário' : 'Mesa'} "${data.name}" criado! Código: ${data.invite_code}`)
     setNewName('')
     setNewDescription('')
     setMasterName('')
+    setNewSpaceType('session')
     loadSessions()
   }
 
@@ -149,51 +171,51 @@ export default function LobbyPage({ onEnterSession }) {
     if (!code) return
     setJoining(true)
 
-    const { data: session, error } = await supabase
-      .from('sessions')
-      .select('*')
-      .eq('invite_code', code)
-      .single()
-
-    if (error || !session) {
-      toast('Código não encontrado', 'error')
+    const { data: space, error } = await supabase.rpc('join_space_by_code', { p_code: code })
+    if (error || !space) {
+      toast(error?.message || 'Código não encontrado. Confira o código e tente novamente.', 'error')
       setJoining(false)
       return
     }
 
-    // Verificar se já tem personagem nessa sessão
-    const { data: existing } = await supabase
-      .from('characters')
-      .select('id')
-      .eq('session_id', session.id)
-      .eq('user_id', user.id)
-      .maybeSingle()
-
-    if (!existing) {
-      const { data: newCharacter, error: insertError } = await supabase
+    if (space.space_type === 'session' && !space.is_master) {
+      const { data: existing, error: existingError } = await supabase
         .from('characters')
-        .insert({
-          ...CHARACTER_DEFAULTS,
-          session_id: session.id,
-          user_id: user.id,
-          name: 'Investigador',
-        })
         .select('id')
-        .single()
-      if (insertError) {
-        toast('Erro ao criar ficha: ' + insertError.message, 'error')
+        .eq('session_id', space.id)
+        .eq('user_id', user.id)
+        .maybeSingle()
+
+      if (existingError) {
+        toast(`Erro ao verificar ficha: ${existingError.message}`, 'error')
         setJoining(false)
         return
       }
-      setJoining(false)
-      await notifyAppEvent('player_joined', { characterId: newCharacter.id }, toast)
-    } else {
-      setJoining(false)
+
+      if (!existing) {
+        const { data: newCharacter, error: insertError } = await supabase
+          .from('characters')
+          .insert({
+            ...CHARACTER_DEFAULTS,
+            session_id: space.id,
+            user_id: user.id,
+            name: 'Investigador',
+          })
+          .select('id')
+          .single()
+        if (insertError) {
+          toast(`Erro ao criar ficha: ${insertError.message}`, 'error')
+          setJoining(false)
+          return
+        }
+        await notifyAppEvent('player_joined', { characterId: newCharacter.id }, toast)
+      }
     }
 
-    toast(`Entrou em "${session.name}"!`)
+    toast(`Entrou em "${space.name}"!`)
     setJoinCode('')
-    loadSessions()
+    setJoining(false)
+    onEnterSpace(space, space.is_master, space.space_type)
   }
 
   // Precisa buscar as sessões dos players também via política correta
@@ -203,6 +225,10 @@ export default function LobbyPage({ onEnterSession }) {
   }
 
   function isMaster(session) { return session.master_id === user.id }
+  const spaces = [
+    ...sessions.map(session => ({ ...session, space_type: 'session' })),
+    ...diaries.map(diary => ({ ...diary, space_type: 'diary' })),
+  ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 
   return (
     <div className="app-shell">
@@ -272,25 +298,25 @@ export default function LobbyPage({ onEnterSession }) {
           </div>
         )}
 
-        {!loading && sessions.length === 0 && (
+        {!loading && spaces.length === 0 && (
           <div className="card" style={{ textAlign: 'center', color: 'var(--text-md)', fontStyle: 'italic' }}>
             Nenhuma campanha ainda. Crie uma ou entre com um código.
           </div>
         )}
 
         <div className="sessions-grid">
-          {sessions.map((s, idx) => (
+          {spaces.map((s, idx) => (
             <div
               key={s.id}
               className={`card session-card ${idx === 0 ? 'session-card-latest' : ''}`}
-              onClick={() => onEnterSession(s, isMaster(s))}
+              onClick={() => onEnterSpace(s, isMaster(s), s.space_type)}
             >
-              <div>
+              <div className="session-card-content">
                 <CampaignTitle name={s.name} />
                 <div style={{ fontSize: '0.65rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)', marginBottom: '0.4rem' }}>
-                  Mestre: {s.master_name || s.master_email || 'Desconhecido'}
+                  {s.space_type === 'diary' ? 'Diário de campanha' : `Mestre: ${s.master_name || s.master_email || 'Desconhecido'}`}
                 </div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)', lineHeight: 1.4, marginBottom: '0.4rem', minHeight: '2.1rem' }}>
+                <div className="session-card-description" style={{ fontSize: '0.7rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)', lineHeight: 1.4, marginBottom: '0.4rem', minHeight: '2.1rem' }}>
                   {s.description ? (
                     <span>{s.description}</span>
                   ) : (
@@ -311,31 +337,49 @@ export default function LobbyPage({ onEnterSession }) {
                   style={{ fontSize: '0.85rem' }}
                   title={isMaster(s) ? 'Você é o Mestre' : 'Você é um Jogador'}
                 >
-                  {isMaster(s) ? '👁' : '🗡'}
+                  {s.space_type === 'diary' ? '📚' : isMaster(s) ? '👁' : '🗡'}
                 </span>
               </div>
             </div>
           ))}
         </div>
 
-        <div className="divider new-campaign-divider">nova campanha</div>
+        <div className="divider new-campaign-divider">novo espaço</div>
 
         <div className="card lobby-forms">
           {/* Criar como mestre */}
           <div className="lobby-form-section lobby-create-form">
             <div className="section-title">Criar como mestre</div>
             <form onSubmit={createSession} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="diary-space-type-picker" role="group" aria-label="Tipo de espaço">
+                <button
+                  type="button"
+                  className={`tab-btn${newSpaceType === 'session' ? ' active' : ''}`}
+                  onClick={() => setNewSpaceType('session')}
+                >
+                  Criar mesa
+                </button>
+                <button
+                  type="button"
+                  className={`tab-btn${newSpaceType === 'diary' ? ' active' : ''}`}
+                  onClick={() => setNewSpaceType('diary')}
+                >
+                  Criar diário
+                </button>
+              </div>
               <div className="lobby-create-fields" style={{ display: 'flex', gap: 8 }}>
+                {newSpaceType === 'session' && (
+                  <input
+                    type="text"
+                    placeholder="Seu nome de mestre..."
+                    value={masterName}
+                    onChange={e => setMasterName(e.target.value)}
+                    style={{ flex: 1 }}
+                  />
+                )}
                 <input
                   type="text"
-                  placeholder="Seu nome de mestre..."
-                  value={masterName}
-                  onChange={e => setMasterName(e.target.value)}
-                  style={{ flex: 1 }}
-                />
-                <input
-                  type="text"
-                  placeholder="Nome da campanha..."
+                  placeholder={newSpaceType === 'diary' ? 'Nome do diário...' : 'Nome da campanha...'}
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
                   style={{ flex: 1 }}
@@ -348,7 +392,7 @@ export default function LobbyPage({ onEnterSession }) {
                 style={{ resize: 'vertical', minHeight: 60 }}
               />
               <button type="submit" className="btn btn-primary" disabled={creating}>
-                {creating ? '...' : '+ Criar'}
+                {creating ? '...' : newSpaceType === 'diary' ? '+ Criar diário' : '+ Criar mesa'}
               </button>
             </form>
           </div>
