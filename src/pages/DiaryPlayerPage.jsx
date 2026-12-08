@@ -258,6 +258,8 @@ export default function DiaryPlayerPage({ diary }) {
   const [announcement, setAnnouncement] = useState(null)
   const [lightboxImage, setLightboxImage] = useState(null)
   const [coverImageUrl, setCoverImageUrl] = useState(null)
+  const coverImageUrlRef = useRef(coverImageUrl)
+  coverImageUrlRef.current = coverImageUrl
   const [notes, setNotes] = useState([])
   const [newNote, setNewNote] = useState('')
   const [noteEditorReady, setNoteEditorReady] = useState(false)
@@ -641,6 +643,25 @@ export default function DiaryPlayerPage({ diary }) {
     setLightboxImage({ imageUrl: image.url, pageId: page.id, pageTitle: page.title })
   }
 
+  function openCoverLightbox() {
+    if (!coverImageUrl) return
+    const currentNavigation = getNavigationState()?.diaryPlayer || {
+      screen: 'library',
+      folderId: currentFolderIdRef.current,
+      folderStack: [null],
+    }
+    pushNavigationState({
+      diaryPlayer: {
+        ...currentNavigation,
+        screen: 'lightbox',
+        returnScreen: currentNavigation.screen,
+        returnPageId: null,
+        imagePath: diary.cover_image_path,
+      },
+    })
+    setLightboxImage({ imageUrl: coverImageUrl, pageTitle: diary.name })
+  }
+
   function closeImageLightbox() {
     setLightboxImage(null)
     if (getNavigationState()?.diaryPlayer?.screen === 'lightbox') {
@@ -671,7 +692,13 @@ export default function DiaryPlayerPage({ diary }) {
       if (destination.screen === 'lightbox') {
         const page = pagesRef.current.find(item => item.id === destination.returnPageId)
         const image = page?.images?.find(item => item.path === destination.imagePath)
-        if (image && page) {
+        if (
+          !destination.returnPageId
+          && destination.imagePath === diary.cover_image_path
+          && coverImageUrlRef.current
+        ) {
+          setLightboxImage({ imageUrl: coverImageUrlRef.current, pageTitle: diary.name })
+        } else if (image && page) {
           setLightboxImage({ imageUrl: image.url, pageId: page.id, pageTitle: page.title })
         } else {
           setLightboxImage(null)
@@ -736,7 +763,12 @@ export default function DiaryPlayerPage({ diary }) {
         <span className="diary-player-label">Diário</span>
       </nav>
 
-      <main className="page diary-player-page">
+      <main
+        className={`page diary-player-page${!selectedPage && coverImageUrl ? ' has-cover-background' : ''}`}
+        style={!selectedPage && coverImageUrl
+          ? { '--diary-cover-background': `url(${JSON.stringify(coverImageUrl)})` }
+          : undefined}
+      >
         {selectedPage ? (
           <>
             <header className="diary-player-header">
@@ -883,7 +915,14 @@ export default function DiaryPlayerPage({ diary }) {
               <section className="diary-player-cover-card">
                 <div className="diary-player-cover-art">
                   {coverImageUrl ? (
-                    <img src={coverImageUrl} alt="" />
+                    <button
+                      type="button"
+                      className="diary-player-cover-image-button"
+                      aria-label={`Ampliar imagem de capa do diário ${diary.name}`}
+                      onClick={openCoverLightbox}
+                    >
+                      <img src={coverImageUrl} alt="" />
+                    </button>
                   ) : (
                     <div className="diary-player-cover-empty" aria-hidden="true">✦</div>
                   )}
